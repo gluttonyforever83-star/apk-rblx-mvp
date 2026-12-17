@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+body { background: #14171c; color: #eee; }
+.center { max-width: 360px; margin: 12vh auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+input, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #222a33; color: #eee; }
+button { background: #2f6fed; border: 0; cursor: pointer; }
+.row { display: flex; justify-content: space-between; align-items: center; background: #1d232b; padding: 8px 12px; border-radius: 8px; }
+.err { color: #ff6b6b; }
+.game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.exit { position: absolute; top: 12px; right: 12px; }
+.help { position: absolute; top: 12px; left: 12px; font-size: 12px; background: #0008; padding: 6px 10px; border-radius: 6px; pointer-events: none; }
+.hud .err { position: absolute; top: 48px; left: 12px; background: #000a; padding: 6px 10px; border-radius: 6px; }
+.chat { position: absolute; left: 12px; bottom: 12px; width: min(380px, 90vw); display: flex; flex-direction: column; gap: 6px; }
+.log { max-height: 180px; overflow-y: auto; background: #0007; border-radius: 8px; padding: 8px; font-size: 14px; }
