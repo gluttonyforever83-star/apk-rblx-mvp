@@ -1,12 +1,12 @@
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+html, body, #root { margin: 0; height: 100%; overscroll-behavior: none; -webkit-user-select: none; user-select: none; font-family: system-ui, sans-serif; }
 body { background: #14171c; color: #eee; }
 .center { max-width: 360px; margin: 12vh auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 input, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #222a33; color: #eee; }
 button { background: #2f6fed; border: 0; cursor: pointer; }
 .row { display: flex; justify-content: space-between; align-items: center; background: #1d232b; padding: 8px 12px; border-radius: 8px; }
 .err { color: #ff6b6b; }
-.game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.game { position: fixed; inset: 0; width: 100%; height: 100dvh; display: block; touch-action: none; }
 .hud { position: fixed; inset: 0; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .exit { position: absolute; top: 12px; right: 12px; }
@@ -14,3 +14,16 @@ button { background: #2f6fed; border: 0; cursor: pointer; }
 .hud .err { position: absolute; top: 48px; left: 12px; background: #000a; padding: 6px 10px; border-radius: 6px; }
 .chat { position: absolute; left: 12px; bottom: 12px; width: min(380px, 90vw); display: flex; flex-direction: column; gap: 6px; }
 .log { max-height: 180px; overflow-y: auto; background: #0007; border-radius: 8px; padding: 8px; font-size: 14px; }
+
+input { -webkit-user-select: text; user-select: text; font-size: 16px; }
+.joy, .jump { display: none; }
+@media (pointer: coarse) {
+  .help { display: none; }
+  .chat { top: 56px; bottom: auto; width: min(300px, 70vw); }
+  .log { max-height: 110px; font-size: 13px; }
+  .joy { display: block; position: absolute; left: 24px; bottom: max(28px, env(safe-area-inset-bottom)); width: 130px; height: 130px;
+         border-radius: 50%; background: #fff2; border: 2px solid #fff5; touch-action: none; }
+  .knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: #fffa; }
+  .jump { display: flex; align-items: center; justify-content: center; position: absolute; right: 28px; bottom: max(48px, env(safe-area-inset-bottom));
+          width: 84px; height: 84px; border-radius: 50%; background: #2f6fedcc; font-size: 36px; touch-action: none; }
+}

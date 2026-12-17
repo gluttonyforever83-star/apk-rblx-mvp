@@ -39,6 +39,39 @@ function Places({ s, onPlay }: { s: Session; onPlay: (id: string) => void }) {
   );
 }
 
+function Touch({ game }: { game: React.MutableRefObject<Game | undefined> }) {
+  const knob = useRef<HTMLDivElement>(null);
+  const id = useRef<number | null>(null);
+  const R = 50;
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (id.current !== e.pointerId) return;
+    const b = e.currentTarget.getBoundingClientRect();
+    let dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+    const l = Math.hypot(dx, dy);
+    if (l > R) { dx = (dx / l) * R; dy = (dy / l) * R; }
+    knob.current!.style.transform = `translate(${dx}px,${dy}px)`;
+    game.current?.setMove(dx / R, dy / R);
+  };
+  const end = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (id.current !== e.pointerId) return;
+    id.current = null;
+    knob.current!.style.transform = "";
+    game.current?.setMove(0, 0);
+  };
+  return (
+    <>
+      <div className="joy"
+        onPointerDown={(e) => { id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
+        onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+        <div className="knob" ref={knob} />
+      </div>
+      <div className="jump"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); game.current?.setJump(true); }}
+        onPointerUp={() => game.current?.setJump(false)} onPointerCancel={() => game.current?.setJump(false)}>⤒</div>
+    </>
+  );
+}
+
 function GameView({ s, placeId, onExit }: { s: Session; placeId: string; onExit: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game>();
@@ -76,7 +109,8 @@ function GameView({ s, placeId, onExit }: { s: Session; placeId: string; onExit:
       <canvas ref={canvas} className="game" />
       <div className="hud">
         <button className="exit" onClick={onExit}>Выйти</button>
-        <div className="help">WASD — ходьба · Space — прыжок · ЛКМ-drag — камера · колесо — зум · Enter — чат</div>
+        <div className="help">WASD — ходьба · Space — прыжок · drag — камера · колесо — зум · Enter — чат</div>
+        <Touch game={game} />
         {error && <div className="err">{error}</div>}
         <div className="chat">
           <div className="log" ref={logEl}>

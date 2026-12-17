@@ -2,11 +2,18 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>RBLX MVP</title>
   </head>
   <body>
     <div id="root"></div>
+    <pre id="boot-err" style="color:#f66;white-space:pre-wrap;padding:12px;margin:0"></pre>
+    <script>
+      const show = (m) => (document.getElementById("boot-err").textContent += m + "\n");
+      addEventListener("error", (e) => show("Ошибка: " + e.message));
+      addEventListener("unhandledrejection", (e) => show("Ошибка: " + (e.reason?.message ?? e.reason)));
+      if (location.protocol === "file:") show("Открыто через file://. Запусти npm run dev и открой http://IP-компа:5173");
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

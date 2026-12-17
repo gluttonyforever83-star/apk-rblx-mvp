@@ -19,11 +19,13 @@ export class Game {
   private vy = 0; private onGround = false; private facing = 0;
   private yaw = 0; private pitch = 0.35; private dist = 16;
   private anim = "idle"; private netT = 0; private raf = 0;
+  private joy = { x: 0, y: 0 }; private jumpHeld = false;
   private cleanup: (() => void)[] = [];
 
   constructor(private canvas: HTMLCanvasElement, private token: string, private placeId: string,
               private nick: string, private onChat: (m: ChatMsg) => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.scene.background = new THREE.Color(0x87ceeb);
     this.scene.fog = new THREE.Fog(0x87ceeb, 120, 400);
@@ -85,6 +87,8 @@ export class Game {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  setMove(x: number, y: number) { this.joy.x = x; this.joy.y = y; }
+  setJump(v: boolean) { this.jumpHeld = v; }
   sendChat(text: string) { this.room?.send("chat", text); }
 
   dispose() {
@@ -99,22 +103,33 @@ export class Game {
     const typing = (e: Event) => e.target instanceof HTMLInputElement;
     const kd = (e: KeyboardEvent) => { if (!typing(e)) { this.keys.add(e.code); if (e.code === "Space") e.preventDefault(); } };
     const ku = (e: KeyboardEvent) => this.keys.delete(e.code);
+    // камера: драг по канвасу (мышь и палец), дельты считаем сами
+    const last = new Map<number, { x: number; y: number }>();
+    const pd = (e: PointerEvent) => { last.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.canvas.setPointerCapture(e.pointerId); };
+    const pu = (e: PointerEvent) => { last.delete(e.pointerId); };
     const mm = (e: PointerEvent) => {
-      if (!e.buttons) return;
-      this.yaw -= e.movementX * 0.005;
-      this.pitch = Math.max(-0.2, Math.min(1.4, this.pitch + e.movementY * 0.005));
+      const l = last.get(e.pointerId);
+      if (!l) return;
+      const k = e.pointerType === "touch" ? 0.008 : 0.005;
+      this.yaw -= (e.clientX - l.x) * k;
+      this.pitch = Math.max(-0.2, Math.min(1.4, this.pitch + (e.clientY - l.y) * k));
+      l.x = e.clientX; l.y = e.clientY;
     };
     const wh = (e: WheelEvent) => { this.dist = Math.max(4, Math.min(40, this.dist + e.deltaY * 0.02)); };
     const rs = () => this.resize();
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
     window.addEventListener("resize", rs);
+    this.canvas.addEventListener("pointerdown", pd);
+    this.canvas.addEventListener("pointerup", pu);
+    this.canvas.addEventListener("pointercancel", pu);
     this.canvas.addEventListener("pointermove", mm);
     this.canvas.addEventListener("wheel", wh, { passive: true });
     this.cleanup.push(() => {
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
       window.removeEventListener("resize", rs);
-      this.canvas.removeEventListener("pointermove", mm); this.canvas.removeEventListener("wheel", wh);
+      this.canvas.removeEventListener("pointerdown", pd); this.canvas.removeEventListener("pointerup", pu);
+      this.canvas.removeEventListener("pointercancel", pu); this.canvas.removeEventListener("pointermove", mm); this.canvas.removeEventListener("wheel", wh);
     });
   }
 
@@ -144,20 +159,21 @@ export class Game {
 
   private update(dt: number) {
     const k = this.keys;
-    const f = (k.has("KeyW") ? 1 : 0) - (k.has("KeyS") ? 1 : 0);
-    const r = (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0);
-    const moving = f !== 0 || r !== 0;
+    const f = Math.max(-1, Math.min(1, (k.has("KeyW") ? 1 : 0) - (k.has("KeyS") ? 1 : 0) - this.joy.y));
+    const r = Math.max(-1, Math.min(1, (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0) + this.joy.x));
+    const moving = Math.hypot(f, r) > 0.15;
 
     if (moving) {
       // вперёд = от камеры, вправо = перпендикуляр
       let dx = -Math.sin(this.yaw) * f + Math.cos(this.yaw) * r;
       let dz = -Math.cos(this.yaw) * f - Math.sin(this.yaw) * r;
       const len = Math.hypot(dx, dz); dx /= len; dz /= len;
-      this.pos.x += dx * SPEED * dt; this.pos.z += dz * SPEED * dt;
+      const mag = Math.min(1, Math.hypot(f, r));
+      this.pos.x += dx * SPEED * mag * dt; this.pos.z += dz * SPEED * mag * dt;
       this.facing = Math.atan2(dx, dz);
     }
 
-    if (k.has("Space") && this.onGround) { this.vy = JUMP; this.onGround = false; }
+    if ((k.has("Space") || this.jumpHeld) && this.onGround) { this.vy = JUMP; this.onGround = false; }
     const prevY = this.pos.y;
     this.vy -= GRAVITY * dt;
     this.pos.y += this.vy * dt;
